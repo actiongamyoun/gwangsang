@@ -32,7 +32,7 @@ export default function Gwansang() {
 
   function pickFile(e) {
     const file = e.target.files?.[0]
-    e.target.value = '' // 같은 파일 재선택 허용
+    e.target.value = ''
     if (!file) return
     setMediaType(file.type || 'image/jpeg')
     const reader = new FileReader()
@@ -54,14 +54,9 @@ export default function Gwansang() {
     }, 1800)
 
     try {
-      // 1) 얼굴 감지 (좌표)
       const imgEl = hiddenImgRef.current
       let detected = null
-      try {
-        detected = await detectFace(imgEl)
-      } catch (e) {
-        detected = null // 감지 실패해도 분석은 진행 (오버레이만 생략)
-      }
+      try { detected = await detectFace(imgEl) } catch { detected = null }
 
       if (detected && detected.ok === false && detected.reason === 'no_face') {
         clearInterval(timer)
@@ -71,7 +66,6 @@ export default function Gwansang() {
       }
       if (detected?.ok) setFaceData(detected)
 
-      // 2) Claude Vision 분석
       const hint = detected?.ok ? detected.points : null
       const res = await analyzeFace(imgB64, mediaType, hint)
 
@@ -120,16 +114,13 @@ export default function Gwansang() {
 
   return (
     <div className="screen">
-      {/* 숨은 파일 입력 */}
       <input ref={cameraRef} type="file" accept="image/*" capture="user"
         style={{ display: 'none' }} onChange={pickFile} />
       <input ref={galleryRef} type="file" accept="image/*"
         style={{ display: 'none' }} onChange={pickFile} />
-      {/* 감지용 숨은 이미지 */}
       {imgSrc && <img ref={hiddenImgRef} src={imgSrc} alt="" crossOrigin="anonymous"
         style={{ display: 'none' }} />}
 
-      {/* ===== 입력 ===== */}
       {stage === STAGE.INPUT && (
         <>
           <div className="topbar">
@@ -161,7 +152,6 @@ export default function Gwansang() {
         </>
       )}
 
-      {/* ===== 미리보기 ===== */}
       {stage === STAGE.PREVIEW && (
         <>
           <div className="topbar">
@@ -189,7 +179,6 @@ export default function Gwansang() {
         </>
       )}
 
-      {/* ===== 로딩 ===== */}
       {stage === STAGE.LOADING && (
         <div className="loading-body">
           <div className="loading-mark serif" />
@@ -199,7 +188,6 @@ export default function Gwansang() {
         </div>
       )}
 
-      {/* ===== 에러 ===== */}
       {stage === STAGE.ERROR && (
         <div className="loading-body">
           <span className="material-symbols-outlined" style={{ fontSize: 56, color: 'var(--muted)' }}>
@@ -213,7 +201,6 @@ export default function Gwansang() {
         </div>
       )}
 
-      {/* ===== 결과 ===== */}
       {stage === STAGE.RESULT && result && (
         <Result result={result} imgSrc={imgSrc} faceData={faceData}
           onShare={share} onReset={reset} onHome={() => nav('/')} />
@@ -225,15 +212,14 @@ export default function Gwansang() {
 function Result({ result, imgSrc, faceData, onShare, onReset, onHome }) {
   const year = new Date().getFullYear()
   const scoreItems = [
-    { label: '財', key: 'wealth' },
-    { label: '愛', key: 'love' },
-    { label: '健', key: 'health' },
-    { label: '人', key: 'people' }
+    { hanja: '財', en: 'WEALTH', kr: '재물운', key: 'wealth', icon: 'savings' },
+    { hanja: '愛', en: 'LOVE', kr: '애정운', key: 'love', icon: 'favorite' },
+    { hanja: '健', en: 'HEALTH', kr: '건강운', key: 'health', icon: 'spa' },
+    { hanja: '人', en: 'PEOPLE', kr: '대인운', key: 'people', icon: 'group' }
   ]
 
   return (
     <div className="result fade-up">
-      {/* 헤더 */}
       <div className="result-header">
         <button className="rh-home" onClick={onHome}>
           <span className="material-symbols-outlined">home</span>
@@ -254,18 +240,14 @@ function Result({ result, imgSrc, faceData, onShare, onReset, onHome }) {
             <span><i className="lg-dash" /> 삼정(三停)</span>
             <span><i className="lg-dot" /> 오관(五官)</span>
           </div>
-          {!faceData && (
-            <p className="overlay-note">※ 얼굴 좌표를 못 잡아 포인트 표시는 생략됐어요</p>
-          )}
+          {!faceData && <p className="overlay-note">※ 얼굴 좌표를 못 잡아 포인트 표시는 생략됐어요</p>}
         </Section>
 
         {/* 삼정 */}
         <Section icon="timeline" title="삼정 · 인생의 흐름">
           {result.samjeong?.map((s, i) => (
             <div className="sj-card" key={i}>
-              <div className="sj-age serif">
-                {s.stage?.[0] || '·'}<small>{s.age}</small>
-              </div>
+              <div className="sj-age serif">{s.stage?.[0] || '·'}<small>{s.age}</small></div>
               <div className="sj-text">
                 <div className="sj-name serif">{s.stage} · {s.title}</div>
                 <div className="sj-desc">{s.desc}</div>
@@ -274,16 +256,20 @@ function Result({ result, imgSrc, faceData, onShare, onReset, onHome }) {
           ))}
         </Section>
 
-        {/* 4축 */}
+        {/* ★ 4축 운세 - 큰 카드 그리드 (Modern Mystic 풍) ★ */}
         <Section icon="equalizer" title="사주 운세">
-          <div className="radar-grid">
+          <div className="score-cards">
             {scoreItems.map((it) => {
               const v = result.scores?.[it.key] ?? 0
               return (
-                <div className="radar-item" key={it.key}>
-                  <span className="r-label serif">{it.label}</span>
-                  <div className="r-bar"><div className="r-fill" style={{ width: `${v}%` }} /></div>
-                  <span className="r-num">{v}</span>
+                <div className="score-card" key={it.key}>
+                  <div className="sc-top">
+                    <span className="sc-tag serif">{it.hanja} · {it.en}</span>
+                    <span className="material-symbols-outlined sc-icon">{it.icon}</span>
+                  </div>
+                  <div className="sc-num serif">{v}<small>%</small></div>
+                  <div className="sc-sub">{it.kr}</div>
+                  <div className="sc-bar"><div className="sc-fill" style={{ width: `${v}%` }} /></div>
                 </div>
               )
             })}
@@ -303,7 +289,7 @@ function Result({ result, imgSrc, faceData, onShare, onReset, onHome }) {
           ))}
         </Section>
 
-        {/* 강점/주의점 */}
+        {/* 강점/주의 */}
         <Section icon="balance" title="한눈에 보기">
           <div className="pros-cons">
             <div className="pc-box pros">
@@ -317,11 +303,14 @@ function Result({ result, imgSrc, faceData, onShare, onReset, onHome }) {
           </div>
         </Section>
 
-        {/* 올해 운세 */}
+        {/* ★ 올해 운세 - 큰따옴표 인용 카드 (DAILY INSIGHT 풍) ★ */}
         <Section icon="auto_awesome" title={`${year} 올해의 운세`}>
-          <div className="year-fortune">
-            <div className="yf-label">丙午年 · 당신에게</div>
-            <div className="yf-text brush">"{result.yearFortune}"</div>
+          <div className="year-fortune-quote">
+            <div className="yfq-bg serif">運</div>
+            <div className="yfq-label">{year} 丙午年 · 올해의 한 줄</div>
+            <div className="yfq-quote-mark serif">"</div>
+            <div className="yfq-text brush">{result.yearFortune}</div>
+            <div className="yfq-quote-mark closing serif">"</div>
           </div>
         </Section>
 
@@ -339,7 +328,8 @@ function Result({ result, imgSrc, faceData, onShare, onReset, onHome }) {
       </div>
 
       <div className="disclaimer">
-        ※ 본 결과는 재미를 위한 콘텐츠이며<br />실제 운세나 인격과는 무관합니다
+        ※ 본 결과는 {year}년 {new Date().getMonth() + 1}월 기준이며, 재미를 위한 콘텐츠입니다<br />
+        ※ 분석을 위해 사진이 Anthropic API로 전송되며, 모델 학습에 사용되지 않고 7일 후 자동 삭제됩니다
       </div>
     </div>
   )

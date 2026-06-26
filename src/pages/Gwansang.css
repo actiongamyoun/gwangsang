@@ -118,7 +118,7 @@
 }
 .section-title .material-symbols-outlined { font-size: 18px; }
 
-/* 오버레이 */
+/* ===== 얼굴 오버레이 + HUD ===== */
 .face-overlay-wrap { position: relative; width: 100%; overflow: hidden; background: var(--paper-2); }
 .face-overlay-img { width: 100%; display: block; }
 .face-overlay-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -129,6 +129,35 @@
   font-size: 11px; color: #fff; background: rgba(26,26,26,0.7);
   padding: 2px 8px; letter-spacing: 1px;
 }
+
+/* HUD 좌상 / 우하 */
+.hud-tl, .hud-br {
+  position: absolute;
+  font-family: 'Noto Sans KR', sans-serif;
+  pointer-events: none;
+  z-index: 2;
+}
+.hud-tl { top: 12px; left: 12px; text-align: left; }
+.hud-br { bottom: 12px; right: 12px; text-align: right; }
+.hud-row {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 10px; letter-spacing: 2px;
+  color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+  line-height: 1.7;
+}
+.hud-tl .hud-row { justify-content: flex-start; }
+.hud-br .hud-row { justify-content: flex-end; }
+.hud-status { font-weight: 700; color: var(--gold); text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+.hud-dot {
+  width: 6px; height: 6px; background: var(--gold); border-radius: 50%;
+  box-shadow: 0 0 6px var(--gold);
+  animation: pulseDot 1.4s ease-in-out infinite;
+}
+@keyframes pulseDot { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+.hud-coord { opacity: 0.85; font-size: 9px; }
+.hud-ratio { gap: 8px; }
+.hud-ratio b { color: var(--gold); min-width: 30px; text-align: right; }
+
 .overlay-legend {
   display: flex; gap: 16px; justify-content: center; margin-top: 10px;
   font-size: 11px; color: var(--muted);
@@ -152,13 +181,70 @@
 .sj-name { font-size: 13px; font-weight: 700; letter-spacing: 2px; margin-bottom: 4px; }
 .sj-desc { font-size: 11.5px; line-height: 1.6; color: var(--ink-soft); }
 
-/* 4축 */
-.radar-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.radar-item { display: flex; align-items: center; gap: 8px; font-size: 11px; }
-.r-label { width: 22px; letter-spacing: 1px; font-weight: 700; }
-.r-bar { flex: 1; height: 7px; background: var(--paper-2); overflow: hidden; }
-.r-fill { height: 100%; background: var(--ink); transition: width 0.6s ease; }
-.r-num { width: 24px; text-align: right; font-weight: 600; }
+/* ===== 4축 운세 - 큰 카드 그리드 (Modern Mystic 영감) ===== */
+.score-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.score-card {
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  padding: 14px 14px 12px;
+  position: relative;
+  box-shadow: 3px 3px 0 var(--line);
+  transition: transform 0.2s;
+}
+.score-card:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--line); }
+.sc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+.sc-tag {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--gold);
+  font-weight: 700;
+}
+.sc-icon {
+  font-size: 18px !important;
+  color: var(--muted);
+  font-variation-settings: 'FILL' 0, 'wght' 300;
+}
+.sc-num {
+  font-size: 36px;
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+}
+.sc-num small {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.sc-sub {
+  font-size: 11px;
+  color: var(--ink-soft);
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+}
+.sc-bar {
+  height: 3px;
+  background: var(--paper-2);
+  position: relative;
+  overflow: hidden;
+}
+.sc-fill {
+  height: 100%;
+  background: var(--ink);
+  transition: width 0.8s ease;
+}
 
 /* 오관 */
 .part-card { background: var(--paper); border: 1px solid var(--line); padding: 12px 14px; margin-bottom: 8px; }
@@ -178,7 +264,52 @@
 .pc-box li { font-size: 11px; line-height: 1.7; padding-left: 12px; position: relative; color: var(--ink-soft); }
 .pc-box li::before { content: '·'; position: absolute; left: 2px; font-weight: 700; }
 
-/* 올해 운세 */
-.year-fortune { background: var(--ink); color: var(--paper); padding: 20px 18px; text-align: center; }
-.yf-label { font-size: 10px; letter-spacing: 3px; opacity: 0.6; margin-bottom: 10px; }
-.yf-text { font-size: 23px; line-height: 1.5; color: var(--gold); }
+/* ===== 올해 운세 - 인용 카드 (DAILY INSIGHT 영감) ===== */
+.year-fortune-quote {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 24px 22px 28px;
+  position: relative;
+  overflow: hidden;
+  min-height: 140px;
+}
+.yfq-bg {
+  position: absolute;
+  font-size: 200px;
+  font-weight: 900;
+  color: rgba(255,255,255,0.05);
+  top: 50%;
+  right: -10px;
+  transform: translateY(-50%);
+  line-height: 1;
+  pointer-events: none;
+}
+.yfq-label {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--gold);
+  margin-bottom: 12px;
+  position: relative;
+  font-weight: 700;
+}
+.yfq-quote-mark {
+  font-size: 48px;
+  line-height: 1;
+  color: var(--gold);
+  opacity: 0.85;
+  position: relative;
+  display: block;
+  height: 22px;
+}
+.yfq-quote-mark.closing {
+  text-align: right;
+  margin-top: 4px;
+}
+.yfq-text {
+  font-size: 22px;
+  line-height: 1.5;
+  color: var(--paper);
+  position: relative;
+  padding: 4px 8px;
+  margin: 4px 0;
+}

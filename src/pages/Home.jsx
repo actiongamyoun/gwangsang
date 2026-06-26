@@ -3,6 +3,7 @@ import './Home.css'
 
 export default function Home() {
   const nav = useNavigate()
+  const year = new Date().getFullYear()
 
   return (
     <div className="screen home">
@@ -15,28 +16,56 @@ export default function Home() {
       </div>
 
       <div className="menu">
-        <button className="menu-card fade-up" style={{ animationDelay: '0.1s' }} onClick={() => nav('/gwansang')}>
-          <span className="material-symbols-outlined">face</span>
-          <div className="mc-text">
-            <div className="mc-title serif">관 상 보 기</div>
-            <div className="mc-sub">얼굴 사진으로 보는 관상풀이</div>
+        {/* 관상 카드 */}
+        <button className="menu-card large fade-up" style={{ animationDelay: '0.1s' }} onClick={() => nav('/gwansang')}>
+          <div className="mc-label">
+            <span className="mc-tag serif">觀相 · PHYSIOGNOMY</span>
           </div>
-          <span className="material-symbols-outlined arrow">chevron_right</span>
+          <div className="mc-body">
+            <div className="mc-text">
+              <div className="mc-title serif">관 상 보 기</div>
+              <div className="mc-sub">
+                얼굴 사진 한 장으로 보는<br />
+                삼정·오관·올해의 운세
+              </div>
+            </div>
+            <div className="mc-icon">
+              <span className="material-symbols-outlined">face</span>
+            </div>
+          </div>
+          <div className="mc-cta">
+            <span className="serif">START</span>
+            <span className="material-symbols-outlined">arrow_forward</span>
+          </div>
         </button>
 
-        <button className="menu-card fade-up" style={{ animationDelay: '0.2s' }} onClick={() => nav('/saju')}>
-          <span className="material-symbols-outlined">calendar_month</span>
-          <div className="mc-text">
-            <div className="mc-title serif">사 주 보 기</div>
-            <div className="mc-sub">생년월일로 보는 사주풀이</div>
+        {/* 사주 카드 */}
+        <button className="menu-card large fade-up" style={{ animationDelay: '0.2s' }} onClick={() => nav('/saju')}>
+          <div className="mc-label">
+            <span className="mc-tag serif">四柱 · DESTINY</span>
           </div>
-          <span className="material-symbols-outlined arrow">chevron_right</span>
+          <div className="mc-body">
+            <div className="mc-text">
+              <div className="mc-title serif">사 주 보 기</div>
+              <div className="mc-sub">
+                생년월일시로 풀어내는<br />
+                사주팔자·오행·신강신약
+              </div>
+            </div>
+            <div className="mc-icon">
+              <span className="material-symbols-outlined">calendar_month</span>
+            </div>
+          </div>
+          <div className="mc-cta">
+            <span className="serif">START</span>
+            <span className="material-symbols-outlined">arrow_forward</span>
+          </div>
         </button>
       </div>
 
       <div className="home-foot fade-up" style={{ animationDelay: '0.3s' }}>
         <div className="seal">AI<br/>占</div>
-        <p>오늘, 당신의 운을 살펴보세요</p>
+        <p>{year} 丙午年 · 오늘 당신의 운을 살펴보세요</p>
       </div>
     </div>
   )
