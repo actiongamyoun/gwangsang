@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#fafaf7"/>
+  <circle cx="32" cy="32" r="26" fill="none" stroke="#1a1a1a" stroke-width="2"/>
+  <text x="32" y="44" font-family="serif" font-size="34" font-weight="700" text-anchor="middle" fill="#1a1a1a">占</text>
+</svg>

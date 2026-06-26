@@ -1,0 +1,184 @@
+/* ===== 입력 / 미리보기 ===== */
+.input-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 24px 28px;
+}
+.upload-area {
+  flex: 1;
+  border: 1.5px dashed var(--line);
+  background: rgba(255,255,255,0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  min-height: 360px;
+}
+.face-frame {
+  width: 140px;
+  height: 180px;
+  border: 1px solid var(--ink);
+  border-radius: 50% 50% 45% 45%;
+  position: relative;
+  margin-bottom: 22px;
+  opacity: 0.3;
+}
+.face-frame::before, .face-frame::after {
+  content: '';
+  position: absolute;
+  width: 14px; height: 14px;
+  border: 1.5px solid var(--ink);
+}
+.face-frame::before { top: -3px; left: -3px; border-right: none; border-bottom: none; }
+.face-frame::after { bottom: -3px; right: -3px; border-left: none; border-top: none; }
+.guide-text { font-size: 16px; letter-spacing: 2px; margin-bottom: 4px; }
+.guide-sub { font-size: 12px; color: var(--muted); }
+
+.two-btn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.privacy-note {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  margin-top: 16px; font-size: 11px; color: var(--muted);
+}
+.privacy-note .material-symbols-outlined { font-size: 14px; }
+
+.preview-wrap {
+  flex: 1; position: relative; margin-bottom: 18px;
+  min-height: 360px; display: flex; align-items: center; justify-content: center;
+  background: var(--paper-2);
+}
+.preview-img { width: 100%; height: 100%; object-fit: contain; max-height: 480px; }
+.corner { position: absolute; width: 26px; height: 26px; border: 2px solid var(--ink); }
+.corner.tl { top: 10px; left: 10px; border-right: none; border-bottom: none; }
+.corner.tr { top: 10px; right: 10px; border-left: none; border-bottom: none; }
+.corner.bl { bottom: 10px; left: 10px; border-right: none; border-top: none; }
+.corner.br { bottom: 10px; right: 10px; border-left: none; border-top: none; }
+
+/* ===== 로딩 / 에러 ===== */
+.loading-body {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  padding: 40px 28px;
+}
+.loading-mark {
+  width: 84px; height: 84px;
+  border: 1px solid var(--ink); border-top-color: transparent;
+  border-radius: 50%; animation: spin 1.6s linear infinite;
+  margin-bottom: 30px; position: relative;
+}
+.loading-mark::after {
+  content: '相'; position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%); font-size: 34px;
+}
+.loading-body h3 { font-size: 21px; letter-spacing: 6px; margin-bottom: 14px; }
+.loading-body p {
+  font-size: 13px; color: var(--muted); letter-spacing: 1px; line-height: 1.8;
+  min-height: 24px; transition: opacity 0.3s;
+}
+.dots { margin-top: 36px; display: flex; gap: 8px; }
+.dots span {
+  width: 6px; height: 6px; background: var(--ink); border-radius: 50%;
+  opacity: 0.3; animation: dot 1.4s infinite;
+}
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dot { 0%,60%,100%{opacity:.3} 30%{opacity:1} }
+
+/* ===== 결과 ===== */
+.result-header {
+  background: var(--ink); color: var(--paper);
+  padding: 30px 24px; text-align: center; position: relative; overflow: hidden;
+}
+.result-header::before {
+  content: '相'; position: absolute;
+  font-family: 'Noto Serif KR', serif; font-size: 200px;
+  color: rgba(255,255,255,0.05); top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+}
+.rh-home {
+  position: absolute; top: 16px; left: 16px;
+  background: none; border: none; color: var(--paper); opacity: 0.7; z-index: 2;
+}
+.rh-home .material-symbols-outlined { font-size: 24px; }
+.result-header .year { font-size: 11px; letter-spacing: 4px; opacity: 0.6; margin-bottom: 10px; position: relative; }
+.result-header h2 { font-size: 15px; letter-spacing: 6px; margin-bottom: 14px; opacity: 0.8; position: relative; font-weight: 500; }
+.result-header .type { font-size: 32px; font-weight: 900; letter-spacing: 4px; color: var(--gold); position: relative; margin-bottom: 6px; }
+.result-header .type-en { font-size: 14px; opacity: 0.75; position: relative; font-weight: 400; }
+
+.result-body { padding: 4px 18px 16px; }
+
+.section { margin-bottom: 22px; }
+.section-title {
+  font-size: 14px; letter-spacing: 4px; font-weight: 700;
+  margin-bottom: 12px; padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 6px;
+}
+.section-title .material-symbols-outlined { font-size: 18px; }
+
+/* 오버레이 */
+.face-overlay-wrap { position: relative; width: 100%; overflow: hidden; background: var(--paper-2); }
+.face-overlay-img { width: 100%; display: block; }
+.face-overlay-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sj-line { stroke: rgba(255,255,255,0.9); stroke-width: 0.4; stroke-dasharray: 2 1.5; }
+.og-dot { fill: var(--red-seal); stroke: #fff; stroke-width: 0.5; }
+.sj-label {
+  position: absolute; right: 8px; transform: translateY(-50%);
+  font-size: 11px; color: #fff; background: rgba(26,26,26,0.7);
+  padding: 2px 8px; letter-spacing: 1px;
+}
+.overlay-legend {
+  display: flex; gap: 16px; justify-content: center; margin-top: 10px;
+  font-size: 11px; color: var(--muted);
+}
+.overlay-legend span { display: flex; align-items: center; gap: 5px; }
+.lg-dash { width: 16px; border-top: 1.5px dashed var(--ink); display: inline-block; }
+.lg-dot { width: 8px; height: 8px; background: var(--red-seal); border-radius: 50%; display: inline-block; }
+.overlay-note { text-align: center; font-size: 10px; color: var(--muted); margin-top: 8px; }
+
+/* 삼정 카드 */
+.sj-card {
+  display: flex; gap: 12px; padding: 12px;
+  background: var(--paper); border: 1px solid var(--line); margin-bottom: 8px;
+}
+.sj-age {
+  font-weight: 900; font-size: 24px; min-width: 48px; text-align: center;
+  border-right: 1px solid var(--line); padding-right: 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.sj-age small { font-size: 9px; font-weight: 400; color: var(--muted); margin-top: 3px; letter-spacing: 0; }
+.sj-name { font-size: 13px; font-weight: 700; letter-spacing: 2px; margin-bottom: 4px; }
+.sj-desc { font-size: 11.5px; line-height: 1.6; color: var(--ink-soft); }
+
+/* 4축 */
+.radar-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.radar-item { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+.r-label { width: 22px; letter-spacing: 1px; font-weight: 700; }
+.r-bar { flex: 1; height: 7px; background: var(--paper-2); overflow: hidden; }
+.r-fill { height: 100%; background: var(--ink); transition: width 0.6s ease; }
+.r-num { width: 24px; text-align: right; font-weight: 600; }
+
+/* 오관 */
+.part-card { background: var(--paper); border: 1px solid var(--line); padding: 12px 14px; margin-bottom: 8px; }
+.part-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; gap: 8px; }
+.part-name { font-size: 12.5px; letter-spacing: 1px; font-weight: 700; }
+.part-tag { font-size: 10px; color: var(--muted); border: 1px solid var(--line); padding: 2px 8px; letter-spacing: 1px; white-space: nowrap; }
+.part-desc { font-size: 11.5px; line-height: 1.65; color: var(--ink-soft); }
+
+/* 강점/주의 */
+.pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pc-box { padding: 12px; border: 1px solid var(--line); background: var(--paper); }
+.pc-title { font-size: 12px; font-weight: 700; letter-spacing: 2px; margin-bottom: 8px; display: flex; align-items: center; gap: 4px; }
+.pc-box.pros .pc-title { color: var(--green); }
+.pc-box.cons .pc-title { color: var(--red-seal); }
+.pc-title .material-symbols-outlined { font-size: 15px; }
+.pc-box ul { list-style: none; }
+.pc-box li { font-size: 11px; line-height: 1.7; padding-left: 12px; position: relative; color: var(--ink-soft); }
+.pc-box li::before { content: '·'; position: absolute; left: 2px; font-weight: 700; }
+
+/* 올해 운세 */
+.year-fortune { background: var(--ink); color: var(--paper); padding: 20px 18px; text-align: center; }
+.yf-label { font-size: 10px; letter-spacing: 3px; opacity: 0.6; margin-bottom: 10px; }
+.yf-text { font-size: 23px; line-height: 1.5; color: var(--gold); }

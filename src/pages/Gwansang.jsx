@@ -1,0 +1,357 @@
+import { useState, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { detectFace } from '../utils/faceDetect.js'
+import { analyzeFace } from '../utils/analyze.js'
+import FaceOverlay from '../components/FaceOverlay.jsx'
+import AdSlot from '../components/AdSlot.jsx'
+import './Gwansang.css'
+
+const STAGE = { INPUT: 'input', PREVIEW: 'preview', LOADING: 'loading', RESULT: 'result', ERROR: 'error' }
+
+const LOADING_MSGS = [
+  '오백 년 묵은 관상가가 얼굴을 살피는 중',
+  '삼정(三停)의 균형을 가늠하는 중',
+  '오관(五官)을 하나씩 들여다보는 중',
+  '올해의 운을 헤아리는 중'
+]
+
+export default function Gwansang() {
+  const nav = useNavigate()
+  const [stage, setStage] = useState(STAGE.INPUT)
+  const [imgSrc, setImgSrc] = useState(null)
+  const [imgB64, setImgB64] = useState(null)
+  const [mediaType, setMediaType] = useState('image/jpeg')
+  const [faceData, setFaceData] = useState(null)
+  const [result, setResult] = useState(null)
+  const [errMsg, setErrMsg] = useState('')
+  const [loadingMsg, setLoadingMsg] = useState(LOADING_MSGS[0])
+
+  const cameraRef = useRef(null)
+  const galleryRef = useRef(null)
+  const hiddenImgRef = useRef(null)
+
+  function pickFile(e) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // 같은 파일 재선택 허용
+    if (!file) return
+    setMediaType(file.type || 'image/jpeg')
+    const reader = new FileReader()
+    reader.onload = () => {
+      setImgSrc(reader.result)
+      setImgB64(String(reader.result).split(',')[1])
+      setFaceData(null)
+      setStage(STAGE.PREVIEW)
+    }
+    reader.readAsDataURL(file)
+  }
+
+  async function startAnalyze() {
+    setStage(STAGE.LOADING)
+    let msgIdx = 0
+    const timer = setInterval(() => {
+      msgIdx = (msgIdx + 1) % LOADING_MSGS.length
+      setLoadingMsg(LOADING_MSGS[msgIdx])
+    }, 1800)
+
+    try {
+      // 1) 얼굴 감지 (좌표)
+      const imgEl = hiddenImgRef.current
+      let detected = null
+      try {
+        detected = await detectFace(imgEl)
+      } catch (e) {
+        detected = null // 감지 실패해도 분석은 진행 (오버레이만 생략)
+      }
+
+      if (detected && detected.ok === false && detected.reason === 'no_face') {
+        clearInterval(timer)
+        setErrMsg('얼굴을 찾지 못했어요. 밝은 곳에서 정면 사진을 다시 올려주세요.')
+        setStage(STAGE.ERROR)
+        return
+      }
+      if (detected?.ok) setFaceData(detected)
+
+      // 2) Claude Vision 분석
+      const hint = detected?.ok ? detected.points : null
+      const res = await analyzeFace(imgB64, mediaType, hint)
+
+      clearInterval(timer)
+
+      if (res?.error === 'no_face') {
+        setErrMsg('얼굴을 또렷하게 인식하지 못했어요. 정면 사진으로 다시 시도해주세요.')
+        setStage(STAGE.ERROR)
+        return
+      }
+      if (res?.error) {
+        setErrMsg('분석 중 문제가 생겼어요. 잠시 후 다시 시도해주세요.')
+        setStage(STAGE.ERROR)
+        return
+      }
+
+      setResult(res)
+      setStage(STAGE.RESULT)
+      window.scrollTo(0, 0)
+    } catch (e) {
+      clearInterval(timer)
+      setErrMsg('분석에 실패했어요. 네트워크를 확인하고 다시 시도해주세요.')
+      setStage(STAGE.ERROR)
+    }
+  }
+
+  function reset() {
+    setImgSrc(null); setImgB64(null); setFaceData(null)
+    setResult(null); setErrMsg('')
+    setStage(STAGE.INPUT)
+  }
+
+  async function share() {
+    const text = result
+      ? `[AI 관상소] 나의 관상은 "${result.type}(${result.typeHanja})"!\n${result.typeDesc}`
+      : 'AI 관상소에서 내 관상을 확인했어요!'
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'AI 관상소', text, url: window.location.origin })
+      } else {
+        await navigator.clipboard.writeText(text + ' ' + window.location.origin)
+        alert('결과가 복사되었어요!')
+      }
+    } catch (e) { /* 사용자 취소 */ }
+  }
+
+  return (
+    <div className="screen">
+      {/* 숨은 파일 입력 */}
+      <input ref={cameraRef} type="file" accept="image/*" capture="user"
+        style={{ display: 'none' }} onChange={pickFile} />
+      <input ref={galleryRef} type="file" accept="image/*"
+        style={{ display: 'none' }} onChange={pickFile} />
+      {/* 감지용 숨은 이미지 */}
+      {imgSrc && <img ref={hiddenImgRef} src={imgSrc} alt="" crossOrigin="anonymous"
+        style={{ display: 'none' }} />}
+
+      {/* ===== 입력 ===== */}
+      {stage === STAGE.INPUT && (
+        <>
+          <div className="topbar">
+            <button className="back" onClick={() => nav('/')}>
+              <span className="material-symbols-outlined">arrow_back</span>
+            </button>
+            <h2>관 상 보 기</h2>
+            <span className="spacer" />
+          </div>
+          <div className="input-body fade-up">
+            <div className="upload-area">
+              <div className="face-frame" />
+              <div className="guide-text serif">정 면 사 진 을</div>
+              <div className="guide-sub">밝은 곳에서 또렷하게</div>
+            </div>
+            <div className="two-btn">
+              <button className="btn primary" onClick={() => cameraRef.current?.click()}>
+                <span className="material-symbols-outlined">photo_camera</span>즉시 촬영
+              </button>
+              <button className="btn" onClick={() => galleryRef.current?.click()}>
+                <span className="material-symbols-outlined">image</span>갤러리
+              </button>
+            </div>
+            <p className="privacy-note">
+              <span className="material-symbols-outlined">lock</span>
+              사진은 저장되지 않으며 분석 후 사라집니다
+            </p>
+          </div>
+        </>
+      )}
+
+      {/* ===== 미리보기 ===== */}
+      {stage === STAGE.PREVIEW && (
+        <>
+          <div className="topbar">
+            <button className="back" onClick={reset}>
+              <span className="material-symbols-outlined">arrow_back</span>
+            </button>
+            <h2>확 인</h2>
+            <span className="spacer" />
+          </div>
+          <div className="input-body fade-up">
+            <div className="preview-wrap">
+              <img src={imgSrc} alt="미리보기" className="preview-img" />
+              <span className="corner tl" /><span className="corner tr" />
+              <span className="corner bl" /><span className="corner br" />
+            </div>
+            <div className="two-btn">
+              <button className="btn" onClick={reset}>
+                <span className="material-symbols-outlined">refresh</span>다시 찍기
+              </button>
+              <button className="btn primary" onClick={startAnalyze}>
+                <span className="material-symbols-outlined">auto_awesome</span>관상 분석
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* ===== 로딩 ===== */}
+      {stage === STAGE.LOADING && (
+        <div className="loading-body">
+          <div className="loading-mark serif" />
+          <h3 className="serif">관 상 풀 이 중</h3>
+          <p>{loadingMsg}</p>
+          <div className="dots"><span /><span /><span /></div>
+        </div>
+      )}
+
+      {/* ===== 에러 ===== */}
+      {stage === STAGE.ERROR && (
+        <div className="loading-body">
+          <span className="material-symbols-outlined" style={{ fontSize: 56, color: 'var(--muted)' }}>
+            sentiment_dissatisfied
+          </span>
+          <h3 className="serif" style={{ marginTop: 16 }}>다 시 한 번</h3>
+          <p style={{ maxWidth: 280 }}>{errMsg}</p>
+          <button className="btn primary" style={{ marginTop: 24, width: 220 }} onClick={reset}>
+            <span className="material-symbols-outlined">photo_camera</span>다시 시도
+          </button>
+        </div>
+      )}
+
+      {/* ===== 결과 ===== */}
+      {stage === STAGE.RESULT && result && (
+        <Result result={result} imgSrc={imgSrc} faceData={faceData}
+          onShare={share} onReset={reset} onHome={() => nav('/')} />
+      )}
+    </div>
+  )
+}
+
+function Result({ result, imgSrc, faceData, onShare, onReset, onHome }) {
+  const year = new Date().getFullYear()
+  const scoreItems = [
+    { label: '財', key: 'wealth' },
+    { label: '愛', key: 'love' },
+    { label: '健', key: 'health' },
+    { label: '人', key: 'people' }
+  ]
+
+  return (
+    <div className="result fade-up">
+      {/* 헤더 */}
+      <div className="result-header">
+        <button className="rh-home" onClick={onHome}>
+          <span className="material-symbols-outlined">home</span>
+        </button>
+        <div className="year">{year} · 丙午年 · 붉은 말의 해</div>
+        <h2 className="serif">당 신 의 관 상 은</h2>
+        <div className="type serif">{result.type}</div>
+        <div className="type-en serif">{result.typeHanja} · {result.typeDesc}</div>
+      </div>
+
+      <AdSlot label="상단" style={{ margin: 12 }} />
+
+      <div className="result-body">
+        {/* 사진 + 오버레이 */}
+        <Section icon="center_focus_weak" title="관상 포인트">
+          <FaceOverlay src={imgSrc} faceData={faceData} />
+          <div className="overlay-legend">
+            <span><i className="lg-dash" /> 삼정(三停)</span>
+            <span><i className="lg-dot" /> 오관(五官)</span>
+          </div>
+          {!faceData && (
+            <p className="overlay-note">※ 얼굴 좌표를 못 잡아 포인트 표시는 생략됐어요</p>
+          )}
+        </Section>
+
+        {/* 삼정 */}
+        <Section icon="timeline" title="삼정 · 인생의 흐름">
+          {result.samjeong?.map((s, i) => (
+            <div className="sj-card" key={i}>
+              <div className="sj-age serif">
+                {s.stage?.[0] || '·'}<small>{s.age}</small>
+              </div>
+              <div className="sj-text">
+                <div className="sj-name serif">{s.stage} · {s.title}</div>
+                <div className="sj-desc">{s.desc}</div>
+              </div>
+            </div>
+          ))}
+        </Section>
+
+        {/* 4축 */}
+        <Section icon="equalizer" title="사주 운세">
+          <div className="radar-grid">
+            {scoreItems.map((it) => {
+              const v = result.scores?.[it.key] ?? 0
+              return (
+                <div className="radar-item" key={it.key}>
+                  <span className="r-label serif">{it.label}</span>
+                  <div className="r-bar"><div className="r-fill" style={{ width: `${v}%` }} /></div>
+                  <span className="r-num">{v}</span>
+                </div>
+              )
+            })}
+          </div>
+        </Section>
+
+        {/* 오관 */}
+        <Section icon="face" title="오관 · 부위별 풀이">
+          {result.ogwan?.map((o, i) => (
+            <div className="part-card" key={i}>
+              <div className="part-header">
+                <span className="part-name serif">{o.name} · {o.hanja} {o.gwan ? `(${o.gwan})` : ''}</span>
+                <span className="part-tag">{o.tag}</span>
+              </div>
+              <p className="part-desc">{o.desc}</p>
+            </div>
+          ))}
+        </Section>
+
+        {/* 강점/주의점 */}
+        <Section icon="balance" title="한눈에 보기">
+          <div className="pros-cons">
+            <div className="pc-box pros">
+              <div className="pc-title serif"><span className="material-symbols-outlined">trending_up</span>강점</div>
+              <ul>{result.pros?.map((p, i) => <li key={i}>{p}</li>)}</ul>
+            </div>
+            <div className="pc-box cons">
+              <div className="pc-title serif"><span className="material-symbols-outlined">warning</span>주의점</div>
+              <ul>{result.cons?.map((c, i) => <li key={i}>{c}</li>)}</ul>
+            </div>
+          </div>
+        </Section>
+
+        {/* 올해 운세 */}
+        <Section icon="auto_awesome" title={`${year} 올해의 운세`}>
+          <div className="year-fortune">
+            <div className="yf-label">丙午年 · 당신에게</div>
+            <div className="yf-text brush">"{result.yearFortune}"</div>
+          </div>
+        </Section>
+
+        {/* 공유 */}
+        <div className="two-btn" style={{ marginTop: 8 }}>
+          <button className="btn primary" onClick={onShare}>
+            <span className="material-symbols-outlined">share</span>결과 공유
+          </button>
+          <button className="btn" onClick={onReset}>
+            <span className="material-symbols-outlined">refresh</span>다시 보기
+          </button>
+        </div>
+
+        <AdSlot label="하단" style={{ marginTop: 14 }} />
+      </div>
+
+      <div className="disclaimer">
+        ※ 본 결과는 재미를 위한 콘텐츠이며<br />실제 운세나 인격과는 무관합니다
+      </div>
+    </div>
+  )
+}
+
+function Section({ icon, title, children }) {
+  return (
+    <div className="section">
+      <div className="section-title serif">
+        <span className="material-symbols-outlined">{icon}</span>{title}
+      </div>
+      {children}
+    </div>
+  )
+}
