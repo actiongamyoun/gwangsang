@@ -347,6 +347,13 @@ export default function SajuPage(){
     set해석("");
     set해석완료(false);
     const {사주,오행s,신강,합충형,일간,입력}=data;
+
+    // 현재 날짜 (AI 가 자기 학습 cutoff 시점을 '올해' 로 추정하는 것 방지)
+    const 오늘=new Date();
+    const 현재년=오늘.getFullYear();
+    const 현재월=오늘.getMonth()+1;
+    const 현재일=오늘.getDate();
+
     const 관심사_텍스트=관심사.length>0?관심사.join(", "):"전반적인 운세";
     const 합_목록=합충형.합.map(x=>x.이름).join(", ")||"없음";
     const 충_목록=합충형.충.map(x=>x.이름).join(", ")||"없음";
@@ -354,6 +361,9 @@ export default function SajuPage(){
     const 오행_분포=Object.entries(오행s).map(([k,v])=>`${k}:${v}`).join(", ");
 
     const prompt=`당신은 30년 경력의 사주명리학 전문가입니다. 아래 사주 데이터를 바탕으로 한국어로 친절하고 따뜻하게 해석해주세요.
+
+【중요 - 현재 시점】
+오늘은 ${현재년}년 ${현재월}월 ${현재일}일입니다. 당신의 학습 데이터 시점과 무관하게 반드시 이 날짜를 '오늘'로 간주하고, '올해'는 ${현재년}년임을 명심하세요. 다른 연도를 '올해'로 언급하지 마세요.
 
 【사주팔자】
 - 생년월일시: ${입력.y}년 ${입력.m}월 ${입력.d}일 ${입력.h}시
@@ -374,7 +384,7 @@ export default function SajuPage(){
 다음 순서로 해석해주세요:
 
 1. ✦ 전체 기운 요약 (3~4문장: 이 사람의 일간과 오행 특성, 타고난 기질)
-2. ✦ ${관심사.includes("연애")?"연애·결혼운 (2~3문장)":""}${관심사.includes("재물")?"\n✦ 직업·재물운 (2~3문장)":""}${관심사.includes("건강")?"\n✦ 건강운 (2~3문장)":""}${관심사.includes("올해")?"\n✦ 올해(2026년) 운세 (2~3문장)":""}
+2. ✦ ${관심사.includes("연애")?"연애·결혼운 (2~3문장)":""}${관심사.includes("재물")?"\n✦ 직업·재물운 (2~3문장)":""}${관심사.includes("건강")?"\n✦ 건강운 (2~3문장)":""}${관심사.includes("올해")?`\n✦ 올해(${현재년}년) 운세 (2~3문장)`:""}
 3. ✦ 합충형이 있다면 그 영향 설명 (없으면 생략)
 4. ✦ 조언 한마디 (따뜻하게, 2문장)
 
@@ -750,7 +760,7 @@ export default function SajuPage(){
             }}>← 처음으로</button>
 
             <div style={{textAlign:"center",fontSize:10,color:C.inkFade,letterSpacing:1,paddingTop:4,lineHeight:1.6}}>
-              ※ 본 풀이는 재미를 위한 콘텐츠이며 실제 운명과는 무관합니다<br/>
+              ※ 본 풀이는 {new Date().getFullYear()}년 {new Date().getMonth()+1}월 기준이며, 재미를 위한 콘텐츠입니다<br/>
               ※ 분석을 위해 사주 데이터가 Anthropic API로 전송되며, 모델 학습에 사용되지 않고 7일 후 자동 삭제됩니다
             </div>
           </div>
