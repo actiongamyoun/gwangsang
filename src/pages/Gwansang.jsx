@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { detectFace } from '../utils/faceDetect.js'
 import { analyzeFace } from '../utils/analyze.js'
+import { shareAsImage, copyAsText, formatGwansangText } from '../utils/shareResult.js'
 import FaceOverlay from '../components/FaceOverlay.jsx'
 import AdSlot from '../components/AdSlot.jsx'
 import './Gwansang.css'
@@ -66,7 +67,11 @@ export default function Gwansang() {
       }
       if (detected?.ok) setFaceData(detected)
 
-      const hint = detected?.ok ? detected.points : null
+      const hint = detected?.ok ? {
+        points: detected.points,
+        metrics: detected.metrics,
+        samjeong: detected.samjeong,
+      } : null
       const res = await analyzeFace(imgB64, mediaType, hint)
 
       clearInterval(timer)
@@ -96,20 +101,6 @@ export default function Gwansang() {
     setImgSrc(null); setImgB64(null); setFaceData(null)
     setResult(null); setErrMsg('')
     setStage(STAGE.INPUT)
-  }
-
-  async function share() {
-    const text = result
-      ? `[AI 관상소] 나의 관상은 "${result.type}(${result.typeHanja})"!\n${result.typeDesc}`
-      : 'AI 관상소에서 내 관상을 확인했어요!'
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: 'AI 관상소', text, url: window.location.origin })
-      } else {
-        await navigator.clipboard.writeText(text + ' ' + window.location.origin)
-        alert('결과가 복사되었어요!')
-      }
-    } catch (e) { /* 사용자 취소 */ }
   }
 
   return (
@@ -203,14 +194,17 @@ export default function Gwansang() {
 
       {stage === STAGE.RESULT && result && (
         <Result result={result} imgSrc={imgSrc} faceData={faceData}
-          onShare={share} onReset={reset} onHome={() => nav('/')} />
+          onReset={reset} onHome={() => nav('/')} />
       )}
     </div>
   )
 }
 
-function Result({ result, imgSrc, faceData, onShare, onReset, onHome }) {
+function Result({ result, imgSrc, faceData, onReset, onHome }) {
   const year = new Date().getFullYear()
+  const captureRef = useRef(null)
+  const [shareMsg, setShareMsg] = useState('')
+  const [busy, setBusy] = useState(false)
   const scoreItems = [
     { hanja: '財', en: 'WEALTH', kr: '재물운', key: 'wealth', icon: 'savings' },
     { hanja: '愛', en: 'LOVE', kr: '애정운', key: 'love', icon: 'favorite' },
@@ -218,10 +212,53 @@ function Result({ result, imgSrc, faceData, onShare, onReset, onHome }) {
     { hanja: '人', en: 'PEOPLE', kr: '대인운', key: 'people', icon: 'group' }
   ]
 
+  const summaryText = result
+    ? `[AI 관상소] 나의 관상은 "${result.type}(${result.typeHanja})" - ${result.typeDesc}`
+    : ''
+
+  async function handleShareImage() {
+    if (busy) return
+    setBusy(true)
+    setShareMsg('이미지 만드는 중…')
+    try {
+      const r = await shareAsImage(captureRef, {
+        title: 'AI 관상소',
+        summaryText,
+        fileName: `gwansang-${Date.now()}.png`,
+      })
+      if (r.mode === 'download') setShareMsg('이미지를 저장했어요')
+      else if (r.mode === 'share') setShareMsg('공유 완료!')
+      else setShareMsg('')
+    } catch (e) {
+      setShareMsg('공유에 실패했어요. 텍스트 복사를 이용해보세요.')
+    } finally {
+      setBusy(false)
+      setTimeout(() => setShareMsg(''), 2500)
+    }
+  }
+
+  async function handleCopyText() {
+    if (busy) return
+    setBusy(true)
+    try {
+      const text = formatGwansangText(result, year)
+      const r = await copyAsText(text, 'AI 관상소')
+      if (r.mode === 'share') setShareMsg('공유 완료!')
+      else setShareMsg('전체 결과를 복사했어요')
+    } catch (e) {
+      setShareMsg('복사에 실패했어요')
+    } finally {
+      setBusy(false)
+      setTimeout(() => setShareMsg(''), 2500)
+    }
+  }
+
   return (
     <div className="result fade-up">
+      {/* ─── 캡처 대상 영역 시작 ─── */}
+      <div ref={captureRef} className="capture-area">
       <div className="result-header">
-        <button className="rh-home" onClick={onHome}>
+        <button className="rh-home" onClick={onHome} data-html2canvas-ignore="true">
           <span className="material-symbols-outlined">home</span>
         </button>
         <div className="year">{year} · 丙午年 · 붉은 말의 해</div>
@@ -314,14 +351,25 @@ function Result({ result, imgSrc, faceData, onShare, onReset, onHome }) {
           </div>
         </Section>
 
-        {/* 공유 */}
-        <div className="two-btn" style={{ marginTop: 8 }}>
-          <button className="btn primary" onClick={onShare}>
-            <span className="material-symbols-outlined">share</span>결과 공유
+        </div>{/* ─── 캡처 대상 영역 끝 ─── */}
+
+        {/* 공유 버튼 - 하이브리드 (이미지 메인 + 텍스트 보조) */}
+        <div className="share-block">
+          <button className="btn primary" onClick={handleShareImage} disabled={busy}>
+            <span className="material-symbols-outlined">share</span>
+            이미지로 공유
           </button>
-          <button className="btn" onClick={onReset}>
-            <span className="material-symbols-outlined">refresh</span>다시 보기
-          </button>
+          <div className="two-btn" style={{ marginTop: 8 }}>
+            <button className="btn" onClick={handleCopyText} disabled={busy}>
+              <span className="material-symbols-outlined">content_copy</span>
+              전체 결과 복사
+            </button>
+            <button className="btn" onClick={onReset} disabled={busy}>
+              <span className="material-symbols-outlined">refresh</span>
+              다시 보기
+            </button>
+          </div>
+          {shareMsg && <div className="share-toast">{shareMsg}</div>}
         </div>
 
         <AdSlot label="하단" style={{ marginTop: 14 }} />
