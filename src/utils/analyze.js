@@ -1,8 +1,8 @@
-// Netlify Function 프록시를 통해 Claude Vision 으로 관상 분석을 요청한다.
+// Vercel Serverless Function 을 통해 Claude Vision 으로 관상 분석을 요청한다.
 // 이미지(base64)와 face-api 가 잡은 좌표 힌트를 함께 보낸다.
 
 export async function analyzeFace(base64Image, mediaType, faceHint) {
-  const res = await fetch('/.netlify/functions/gwansang', {
+  const res = await fetch('/api/gwansang', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -12,11 +12,18 @@ export async function analyzeFace(base64Image, mediaType, faceHint) {
     })
   })
 
+  // 응답이 JSON 이 아닐 수도 있으므로 안전 파싱
+  const text = await res.text()
+  let data = null
+  try { data = JSON.parse(text) } catch { /* keep as text */ }
+
   if (!res.ok) {
-    const t = await res.text().catch(() => '')
-    throw new Error(`분석 실패 (${res.status}) ${t}`)
+    console.error('analyzeFace failed:', res.status, data || text)
+    const err = new Error((data && (data.message || data.error)) || `분석 실패 (${res.status})`)
+    err.status = res.status
+    err.detail = data || text
+    throw err
   }
 
-  const data = await res.json()
-  return data // { type, typeHanja, typeDesc, samjeong:[...], scores:{...}, ogwan:[...], pros:[], cons:[], yearFortune }
+  return data
 }
